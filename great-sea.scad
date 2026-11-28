@@ -23,7 +23,7 @@ cbz = 8;         // 4 * tilez
 mapz = 11.5 + 2; // map thickness reduces availablbe box depth + rule book
 
 // box size and placement constraint (3x4 grid in square box)
-boxy = 220;    // internal XY-dim of cardboard box (components must fit within)
+boxy = 219.8;    // internal XY-dim of cardboard box (components must fit within)
 boxz = 65 - mapz;    // internal height of cardboard box (components must fit within)
 
 // Garphill 54x86 cards
@@ -64,7 +64,7 @@ nty = pdh;  // y-size of box
 ntz0 = tilezb + t0 + .1;    // to interior/bottom of lid
 ntzl = ntz0 + lidf;         // top of 'lid'
 ntz  = ntzl + lidc;  // z-size of box (incl: lid & overhang) 
-echo("nxt, nty, ntz =", [ntx, nty, ntz0, ntzl, ntz], "tilezb =", tilezb, "boxz =", boxz );
+echo("ntx, nty, ntz0, ntzl, ntz =", [ntx, nty, ntz0, ntzl, ntz], "tilezb =", tilezb, "boxz =", boxz );
 
 // PlayerBox: cardSection
 psz0 = ntz0 - 1.0 - f1;   // z-size of nested box
@@ -121,25 +121,69 @@ module astackxyz(n, d, rot, colors, i0 = 0) {
 // Player Colors
 pcolors = ["red", "orange", "purple", "grey"];
 
+// return external dimension of partsBox;
+// caller will adjust for box vs lid
+function psxyz() = (
+  // dxy: reduction on each x & y side (so 2*dxy total reduction) for clearance
+  // tz: thickness of lid (the top plate)
+  // lz: z-extent of lid (full height of lid)
+  let( dxy = .5, tz = 1, lz = 10) // offset gap in astack
+  [
+  (boxy / 2) - 2 * dxy, // t0 for clearance
+  (boxy - pdh) - 2 * dxy,
+  (boxz / 2) - f1,      // external height of box with lid
+  dxy,                  // gap when stacking in x,y
+  tz,                   // reduce box for this lid thickness
+  lz,                   // lidz z-extent; lz-tz overlap, skirt
+  ]
+);
+
 // box for Parts & Player Cards
-module partsSection(nx = 2, ny = 1, nz = 2, df = 0) {
-  tl = 1.1;
-  dlz = 1.1;   //
-  dlxy = 2.5;  // for lid
-  psx = (boxy / 2) - 1 * f1 - dlxy;
-  psy = boxy - pdh - f1 - dlxy;
-  psz = (boxz - f1) / 2 - dlz;  // 
-  dxyz = [psx + f1 + df + dlxy, psy + f1 + df + 2, psz + f1 + df + dlz];
-  echo("psx, psy, psz = ", [psx, psy, psz], "vol=", psx * psy * psz / 1000, "net =", psx * psy * psz / 1000 - w0 * h0 * z0 / 1000);
-  trr([tl, tl + pdh - nty, 0])
-  astackxyz([nx, ny, nz], dxyz, undef, pcolors) {
-    roundedBox([psx, psy, psz], 1);
+module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
+  ps = psxyz();
+  dxy = ps[3];
+  tz = ps[4];
+  lz = ps[5];
+
+  psx = ps.x;
+  psy = ps.y;
+  psz = ps.z - tz;
+
+  vol([psx-4, psy-4, psz-1], "partsBox: ");
+  vol([ w0+1, h0+1, z0+1], "cards: ");
+  echo("psx, psy, psz = ", [psx, psy, psz], "vol=", prod([psx-3, psy-3, psz-1, .001]), "net =", prod([psx-4, psy-4, psz-1, .001]) - prod([w0+1, h0+1, z0+1, .001]));
+  // offsets for astack:
+  dxyz = [psx + 2 * dxy + df, psy + 2 * dxy + df, ps.z + f1 + df];
+  // inset centering clearance gap
+  trr([dxy/2, dxy/2, 0])
+  astackxyz([1,1,1], dxyz, undef, pcolors) {
+    difference() 
+    {
+    roundedBox([psx, psy, psz], 1, t0);
+    partsLid(.2);
+    }
   }
-  trr([tl, tl + pdh - nty, 0])
+  // fill with some cards:
+  *trr([t0, t0 + pdh - nty, 0])
   astackxyz([nx, ny, nz], dxyz) {
     if (loc == 0)
       trr([(csw-h0)/2, (csh-w0)/2, t0]) card(npc, h0, w0);
   }
+   partsLid(.2);
+}
+module partsLid(df = 0) {
+  ps = psxyz();
+  dxy = ps[3];
+  tz = ps[4];
+  lz = ps[5];
+
+  psx = ps.x;
+  psy = ps.y;
+  psz = ps.z;
+  // trr([dxy/2-p, dxy/2-p, 0, [180, 0, 0, [0, psy/2, psz/2]]])
+  trr([dxy/2-p, dxy/2-p, -p ])
+  // color("#b3000086")
+  roundedBox([psx+pp, psy+pp, lz], 1, [t0, t0, tz]);
 }
 
 module combatBoard() {
@@ -349,10 +393,10 @@ module neutralLid(lz = lidz) {
     // stiffener that holds combatBoard
     tt = 3; tz = 3;
     trr([0-p, ty/2+f , ntz0 + f])
-    trr([lx/2, ly/2, t0])
+    trr([lx/2, ly/2, lz + tz/2])
     difference() {
       cube([cbw+2*tt, cbh+2*tt, tz], true);
-      cube([cbw+3*f, cbh+ 3*f, tz+1], true);
+      cube([cbw+3*f, cbh+ 3*f, tz+p], true);
     }
     // box([cbw, cbh, lidz], [1, 1, 1], [2, 2, -2], true);
   }
@@ -364,6 +408,8 @@ module neutralLid(lz = lidz) {
     trr([ntx-3*t0-p, -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
   }
 }
+// neutralLid();
+
 module miscBox(fill = false) {
   // templeCards & forts
   divw = 27; // wide for workerd, combatd, templed
@@ -465,7 +511,7 @@ module neutralTray(fill = loc == 0 || loc == 3) {
 
   miscBox(fill);
 
-  *trr(loc == 4 ? [0, -nty, -t0] : [0,0,0]) {
+  trr(loc == 4 ? [0, -nty, -t0] : [0,0,0]) {
     woodTray(fill ? 40 : 0);
     coinTray(fill);
   }
@@ -491,9 +537,9 @@ atrans(loc, [[boxy/2, (nty-cbh)/2, ntzl], -1, -1, -1, -1, [boxy/2, (nty-cbh)/2, 
 // playerBoards:
 atrans(loc, [[0, 0, 0]]) trr([ pdo, 0, boxz-pdz]) playerBoards();
 
-// 2: partsSection
-atrans(loc, [[0, nty, 0]]) partsSection();
-atrans(loc, [-1, -1, [0, 0, 0]]) partsSection(2, 2, 1);
+// 2: partsBox
+atrans(loc, [[0, pdh, 0]]) partsBox();
+atrans(loc, [-1, -1, [0, 0, 0]]) partsBox(2, 2, 1);
 
 
 // outer box:
@@ -518,9 +564,9 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 4: neutralTray for print, with coins & wood (print)
 
 // 0: all - assembled
-// 1: playerBox: partsSection, cardSection
-// 2: partsSection to print
+// 1: playerBox: partsBox, cardSection
+// 2: partsBox to print
 // 3: neutralTray
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
-loc = 4; 
+loc = 2; 
