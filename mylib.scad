@@ -10,27 +10,30 @@ function def(var, val) = is_undef(var) ? val : var;
 function amul(a, b) = [for (i = [0:len(a) - 1]) a[i] * (is_list(b) ? b[i] : b)];
 // pairwise subtraction
 function adif(a, b) = [for (i = [0:len(a) - 1]) is_num(a[i]) ? (a[i] - (is_num(b[i]) ? b[i] : 0)) : a[i]];
-// select element from array:
+// array of selected element from array of array: (extract column from matrix)
 function selectNth(n, ary) = [for(elt = ary) elt[n]];
 // conjoin elements of subarrays
 function flatten(l) = [ for (a = l) for (b = a) b ] ;
 
-// recursive sum of numbers in array
-function sum(ary = [], n) = 
-  !is_list(ary) ? 0 :
-  let(nn = is_undef(n) ? len(ary) - 1 : n)
-    (nn < 0) ? 0 : (n == 0) ? ary[0] : ary[nn] + sum(ary, nn-1);
+// recursive sum of numbers in array (from ary[i = 0] up to ary[n-1])
+// ary: array of numbers to sum
+// n: len(ary), do not access beyond ary[n-1]
+// i: next index to use: v * ary[i]
+// v: initial/current product: (0)
+function sum(ary = [], n, i = 0, v = 0) = 
+  !is_list(ary) ? v :
+  let(nn = is_undef(n) ? len(ary) : n) // echo ("prod: ", ary, nn, i, v)
+    (i + 1 > nn) ? v : prod(ary, nn, i + 1, v + ary[i]);
 
-// recursive product of numbers in array (from end [n] to beginning [0])
+// recursive product of numbers in array (from ary[i = 0] up to ary[n-1])
 // ary: array of numbers to multiply
-// n: index into ary; then recurse with n-1
-// mt: value to return for empty array (1)
-// TBD: should empty array be 1 or 0?
-function prod(ary = [], n, mt = 1) = 
-  !is_list(ary) ? mt :
-  let(nn = is_undef(n) ? len(ary) - 1 : n)
-    (nn < 0) ? mt : (n == 0) ? ary[0] : ary[nn] * prod(ary, nn-1, mt);
-
+// n: len(ary), do not access beyond ary[n-1]
+// i: next index to use: v * ary[i]
+// v: initial/current product: (1)
+function prod(ary = [], n, i = 0, v = 1) = 
+  !is_list(ary) ? v :
+  let(nn = is_undef(n) ? len(ary) : n) // echo ("prod: ", ary, nn, i, v)
+    (i + 1 > nn) ? v : prod(ary, nn, i + 1, v * ary[i]);
 
 // n: union first n children, subtract the rest (1)
 // r: ignore the final r children (0)
@@ -114,6 +117,7 @@ module box(lwh = [ 10, 10, 10 ], t = t0, d, cxy = false, r = 0) {
 // -
 // diff() { cube(lwh); tr(txyz) cube(adif(lwh, amul(d, txyz))) }
 module roundedBox(lwh = [ 10, 10, 10 ], r = 2, t = t0, d, cxy = false) {
+  r = def(r, 2);
   t = is_undef(t) ? t0 : t;             // wall thickness
   txyz = is_list(t) ? t : [ t, t, t ];  // in each direction
   d = is_list(d) ? d : [ 2, 2, 1 - pp ]; // reduce inner_cube by txyz
@@ -156,12 +160,31 @@ module posts(zh = 10, xyz = [ 0, 0, 10 ], dxyz = [ 0, 10, 0 ], n = 1, dia = t0) 
 }
 
 // stack of children() offset by i * dxyz (and maybe rotated)
-// n: iterate from [i0 : n - 1]
+// n: iterate from [i0 : n - 1] or [nx, ny, nz]
 // dxyz: offset each ith iteration by dxyz * i ([dx, 0, 0]) can include all trr
 // rxyz: rotation after each iteration ([0, 0, 0]) or rotOfId(rot)
 // colors: color for each iteration (undef), single color or colors[i % len]
 // i0: initial iteration (0), so can do segments.
 module astack(n, d, rot, colors, i0 = 0) {
+  function scolor(ii) = is_list(colors) ? colors[(ii % len(colors))] : colors;
+  dxyz = is_list(d) ? d : [ d, 0, 0 ];
+  rxyz = is_list(rot) ? rot : is_undef(rot) ? [ 0, 0, 0 ] : rotOfId(rot);
+  n = is_list(n) ? n : (dxyz.x != 0) ? [ n, 1, 1 ] : (dxyz.y != 0) ? [ 1, n, 1 ] : [1, 1, n];
+  imax = i0 + prod(n) - 1;
+  // echo("dxyz=", dxyz, "n=", n, "i0=", i0, "imax=", imax);
+  if (i0 <= imax)
+  for (ii = [i0 : imax]) {
+    // ix = floor(ii/1.0) % n.x;
+    ix = ii % n.x;
+    iy = (floor(ii/n.x)) % n.y;
+    iz = floor(ii/(n.y*n.x)) % n.z;
+    // echo(ii, "ix, iy, iz = ", ix, iy, iz);
+    color(scolor(ii))
+    rotate(rxyz) trr(amul(dxyz, [ix, iy, iz])) children();
+  }
+}
+
+module astack1(n, d, rot, colors, i0 = 0) {
   function scolor(i) = is_list(colors) ? colors[(i % len(colors))] : colors;
   dxyz = is_list(d) ? d : [ d, 0, 0 ];
   rxyz = is_list(rot) ? rot : is_undef(rot) ? [ 0, 0, 0 ] : rotOfId(rot);
