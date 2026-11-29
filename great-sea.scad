@@ -14,6 +14,7 @@ f1 = .1;      // fudge for display
 t2 = 2*t0;    // 2 walls
 ty = 1.5 * t0;   // neutral box y-wall thickness
 tr0 = [0, 0, 0];
+rb = 1;          // roundedBox corner radius
 
 sample = false;  // true to print mini-box
 
@@ -111,8 +112,8 @@ function psxyz() = (
   // lz: z-extent of lid (full height of lid)
   let( dxy = .5, tz = 1, lz = 10) // offset gap in astack
   [
-  (boxy / 2) - 2 * dxy, // t0 for clearance
-  (boxy - pdh) - 2 * dxy,
+  sample ? 20 : (boxy / 2) - 2 * dxy, // t0 for clearance
+  sample ? 20 : (boxy - pdh) - 2 * dxy,
   (boxz / 2) - f1,      // external height of box with lid
   dxy,                  // gap when stacking in x,y
   tz,                   // reduce box for this lid thickness
@@ -140,16 +141,13 @@ module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
   // inset centering clearance gap
   trr([dxy/2, dxy/2, 0])
   astack([nx, ny, nz], dxyz, undef, pcolors) 
-  // intersection(0) 
+  intersectIf(false)           // comment to make: union() {...; partsLid(0, true)}
   {
-  //  partsLid();
-  {
-    difference() 
-    {
-    roundedBox([psx, psy, psz], 1, t2);
-    partsLid(f);
+    difference() {
+      roundedBox([psx, psy, psz], rb, t2);
+      partsLid(f);
     }
-  }
+    partsLid(0, true);
   }
   // fill with some cards:
   trr([t0, t0 + pdh - nty, 0])
@@ -160,18 +158,21 @@ module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
 }
 
 // dt: increase thickness for cut
-module partsLid(dt = 0) {
+module partsLid(dt = 0, c = false) {
   ps = psxyz();
   dxy = ps[3];
   tz = ps[4];
   lz = ps[5] + dt;
 
-  psx = ps.x +2*dt;
-  psy = ps.y +2*dt;
+  psx = ps.x + 2 * p;
+  psy = ps.y + 2 * p;
   psz = ps.z;
   tw = t0 + dt;
-  trr([-dt, -dt, psz - lz])
-  roundedBox([psx, psy, lz], 1, [tw, tw, -1]);
+  trr([-p, -p, psz - lz +p, [180, 0, 0, [0, psy/2, lz/2]]])
+  intersectIf(c) {     // true to see cutaway section
+    roundedBox([psx, psy, lz], rb, [tw, tw, tz]);
+    trr([0, 0, 0]) cube([psx, psy/2, lz]);
+  }
 }
 
 module partsLids(dt = 0, nx = 1, ny = 1, nz = 1, df = 0) {
@@ -318,7 +319,7 @@ module coinTray(fill = loc == 0 || loc == 3) {
   psz = psz0;
   vol([psx-3, psy, psz], "Coins: ");
   trr([t0 + f1, cardTrayh + t0 + f1 , t0]) {
-    roundedBox([psx-3, nty - cardTrayh -3, psz]);
+    roundedBox([psx-3, nty - cardTrayh -3, psz], rb);
     // show the coins:
     if (fill) {
     astack(10, [0, 0, coinz])
@@ -335,7 +336,7 @@ module woodTray(n = 40) {
   psz = psz0;
   trr([ntx -psx-t0-f1, nty - ty - f1 - psy, t0])
     color("#d6bd00f5")
-    roundedBox([psx, psy, psz], 1);
+    roundedBox([psx, psy, psz], rb);
   if (n > 0) {
     fw = .3;
     astack([13, 3, 1], [wood.x * 1.3, wood.y + fw, wood.z + fw])
@@ -485,7 +486,7 @@ module sampleTray(lz = lidz) {
   ntz  = ntzl + lidc;  // z-size of box (incl: lid & overhang) 
 
   difference() {
-    roundedBox([ntx, nty, ntz], 1, [t0, ty, t0]);
+    roundedBox([ntx, nty, ntz], rb, [t0, ty, t0]);
     sampleLid(lidf);
   }
 }
@@ -499,7 +500,7 @@ if (loc == 14) {
 // 9 & 1/2 ship-upgrade tile holders
 module neutralTray(fill = loc == 0 || loc == 3) {
   difference() {
-    roundedBox([ntx, nty, ntz], 1, [t0, ty, t0]);
+    roundedBox([ntx, nty, ntz], rb, [t0, ty, t0]);
     neutralLid(lidf);
     // cut holes below cardTray:
     astack(2, [0, (h0+6)/3, 0])
@@ -540,12 +541,13 @@ atrans(loc, [[boxy/2, (nty-cbh)/2, ntzl], -1, -1, -1, -1, [boxy/2, (nty-cbh)/2, 
 // playerBoards:
 *atrans(loc, [tr0]) trr([ pdo, 0, boxz-pdz]) playerBoards();
 
-// 2: partsBox
+// 0: partsBox in place
 atrans(loc, [[0, pdh, 0]]) partsBox();
-atrans(loc, [-1, -1, tr0]) partsBox(2, 2, 1, 2);
+// 2: partsBox for sample or print
+atrans(loc, [-1, -1, tr0]) if (sample) partsBox(1, 1, 1, 2); else partsBox(2, 2, 1, 2);
 // 6: partsLids for print
-atrans(loc, [6, -1, -1, -1, -1, -1, [0, 1.8* boxy, psxyz().z, [180, 0, 0]]]) partsLids(0, 2, 2, 1, 2);
-
+atrans(loc, [6, -1,  6, -1, -1, -1, [0, (sample ? .2 : 1.8) * boxy, psxyz().z, [180, 0, 0]]]) 
+  if (!sample) partsLids(0, 2, 2, 1, 2); else  partsLids(0, 1, 1, 1, 2);
 
 // outer box:
 module outerBox(tb = .2) {
@@ -574,6 +576,6 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 3: neutralTray
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
-loc = 3; 
+loc = 0; 
 
 // trr([-85, 0, 0]) fortBox(0, 1, 0);
