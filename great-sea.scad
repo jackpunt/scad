@@ -162,12 +162,12 @@ module partsLid(dt = 0, c = false) {
   ps = psxyz();
   dxy = ps[3];
   tz = ps[4];
-  lz = ps[5] + dt;
+  lz = ps[5] + f1;
 
   psx = ps.x + 2 * p;
   psy = ps.y + 2 * p;
   psz = ps.z;
-  tw = t0 + dt;
+  tw = t0 + dt/2 + p;  // half of dt from each side
   trr([-p, -p, psz - lz +p, [180, 0, 0, [0, psy/2, lz/2]]])
   intersectIf(c) {     // true to see cutaway section
     roundedBox([psx, psy, lz], rb, [tw, tw, tz]);
@@ -576,6 +576,6 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 3: neutralTray
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
-loc = 0; 
+loc = 2; 
 
 // trr([-85, 0, 0]) fortBox(0, 1, 0);
