@@ -273,7 +273,8 @@ fortdy3 = fortdy * 3;
 sfxy = 18.8; 
 sfxyw = sfxy + 2 * dw + f1;
 
-echo("fortdy * 4 =", fortdy*4, "shipdx3=", shipdx3, "shipdy3 =", shipdy3);
+echo("fortdx=", fortdx, "fortdy3 =", fortdy3);
+echo("shipdx=", shipdx, "shipdy=", shipdy, "shipdx3=", shipdx3, "shipdy3 =", shipdy3);
 module fortBox(lf = 3, sf = 1, df = 0) {
   module aBox(fortw = fortw, forth = forth) {
     dwh = forth + 2 * dw;
@@ -419,24 +420,20 @@ module neutralLid(lz = lidz) {
 module miscBox(fill = false) {
   // templeCards & forts
   divw = 27; // wide for workerd, combatd, templed
-  mx0 = cardTrayw;
-  mx1 = ntx - (t0 + shipdx3 + fortdx + t0);
-  mx2 = ntx - (t0 + shipdx3 + sfxyw + t0); // near center of board
+  mx0 = cardTrayw + ty;  // purple 
+  mx1 = ntx - (shipdx3 + fortdx + 3.5 * t0); // wall, div & 1.5 clearance
+  mx2 = ntx - (shipdx3 + sfxyw + 3.5*t0); // near center of board
   my1 = ty + f1 + shipdy3 + t0; // cbh + 2*ty + 4;
-  fdx = (mx0+ mx1) / 2;
+  fdx = (mx0+ mx1) / 2; // stack discs centered between mx0 & mx1
   fdy = ty + f;
-  divx0 = fdx - divw/2 - f1 - ty;
-  divx1 = fdx + divw/2 - f1;
   // zig to left, above 3 forts:
   zigy = ty + f1 + fortdy3 +t0;
   zigx = mx2 - mx1;
-                       div([ntz0,     zigy, divx1], 0); // vertical long
-  trr([zigx, zigy, 0]) div([ntz0, my1-zigy, divx1], 0); // vertical short
-  trr([divx1, 0, 0]) divXZ([ntz0, zigx, zigy], 0); // horizontal
-
-  trr([divx1 + zigx, 0, 0]) divXZ([ntz0, ntx-mx2+t0, my1], 0);
- * trr([divx0, 0, 0]) divXZ([ntz0, ntx-cardTrayw, my1], 0);
-
+                    div([ntz0,     zigy, mx1], 0); // vertical long
+  trr([0, zigy, 0]) div([ntz0, my1-zigy, mx2], 0); // vertical short
+  trr([mx1, 0, 0]) divXZ([ntz0, zigx, zigy], 0);   // horizontal zig
+  trr([mx2, 0, 0]) divXZ([ntz0, ntx-mx2, my1], 0); // top of blue
+  echo("miscBox: ntx - mx2 - 2*t0", ntx - mx1 - 2*t0, "[mx0 mx1, mx2] =", [mx0, mx1, mx2]);
   if (fill) {
     fy0 = fdy + f1;
     trr([fdx, fy0, t0]) temples();
