@@ -48,6 +48,18 @@ module differenceN(n = 1, r = 0) {
   }
 }
 
+// handy diagnostic for analyzing cut-away clearance
+// evaluate simple children(0) OR diff() { children(0); children(1);}
+// v: true to see intersection (for ex:  box & lid)
+// @example: intersectIf(v) { diff{ box, lid(1.1) }; lid(1.0); }
+module intersectIf(v = false) {
+  if (v) {
+    intersection() { children(0);  children(1); }
+  } else {
+    children(0);
+  }
+}
+
 // move objects to new location
 // ndx: choice of location
 // atran: [ [x,y,z {, [rx, ry, rz {, [cx, cy, cz]} ]} ], ... ]
