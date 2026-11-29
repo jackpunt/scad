@@ -122,8 +122,8 @@ module box(lwh = [ 10, 10, 10 ], t = t0, d, cxy = false, r = 0) {
 
 // A hollow box:
 // lwh: [length_x, width_y, height_z],
-// r: corner radius, sidesonly (2)
-// t: ([t0,t0,t0]) thick 'translate'
+// r: corner radius, sidesonly (2); (r == 0) --> r = (t.x + ty)/2; (r < 0) --> r = p;
+// t: ([t0,t0,t0]) wall thickness (translate inner diff)
 // d: delta --> reduction to create inner box ([2, 2, 1-p])
 // cxy: center XY, z = 0
 // -
@@ -134,13 +134,16 @@ module roundedBox(lwh = [ 10, 10, 10 ], r = 2, t = t0, d, cxy = false) {
   txyz = is_list(t) ? t : [ t, t, t ];  // in each direction
   d = is_list(d) ? d : [ 2, 2, 1 - pp ]; // reduce inner_cube by txyz
   dxyz = adif(lwh, amul(d, txyz)); // dxyz = lwh - d * txyz;
+  rr = is_list(r) ? r : [r, undef];
+  r0 = def(rr[0], (r == 0) ? (txyz.x + txyz.y)/2 : r);
+  r1 = def(rr[1], r0 - (txyz.x + txyz.y)/2);
   // echo("box: lwh=", lwh, "d=", d, "txyz=", txyz, "dxyz=", dxyz);
   dc = cxy ? -.5 : 0;
   txyzc = amul(lwh, [dc,dc,0]);
   translate(txyzc) 
   difference() {
-    roundedCube(lwh, r, true, false);
-    translate(txyz) roundedCube(dxyz, r, true); // -2*bt or +2*p
+    roundedCube(lwh, r0, true, false);
+    translate(txyz) roundedCube(dxyz, r1, true); // -2*bt or +2*p
   }
 }
 
@@ -276,10 +279,11 @@ module dup(tr, nc = 1, c1) {
 
 // New implementation: MCAD
 // dxyz: [dx, dy, dz] (10)
-// r: corner radius (1)
+// r: corner radius (1); (r <= .001) --> r = .001;
 // sidesonly: round xy, flat on z (false)
 // center: offset by -.5 * dxyz (false)
 module roundedCube(dxyz = 10, r = 1, sidesonly = false, center = false) {
+  r = max(def(r, 1), .001);
   s = is_list(dxyz) ? dxyz : [ dxyz, dxyz, dxyz ];
   // echo("roundedCube: s=", s, "r=", r);
   translate(center ? amul(s, [-.5, -.5, -.5]) : [ 0, 0, 0 ]) {
