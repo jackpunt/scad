@@ -14,7 +14,7 @@ f1 = .1;      // fudge for display
 t2 = 2*t0;    // 2 walls
 ty = 1.5 * t0;   // neutral box y-wall thickness
 tr0 = [0, 0, 0];
-rb = 1;          // roundedBox corner radius
+rb = 2;          // roundedBox corner radius
 
 sample = false;  // true to print mini-box
 
@@ -26,7 +26,7 @@ mapz = 11.5 + 2; // map thickness reduces availablbe box depth + rule book
 
 // box size and placement constraint (3x4 grid in square box)
 boxy = 219.8;    // internal XY-dim of cardboard box (components must fit within)
-boxz = 65 - mapz;    // internal height of cardboard box (components must fit within)
+boxz = 64 - mapz;    // internal height of cardboard box (components must fit within)
 
 // Garphill 54x86 cards
 w00 = sample ? 27 : 54;  // official card size [short dimension]
@@ -67,15 +67,11 @@ ntz0 = tilezb + t0 + .1;    // to interior/bottom of lid
 ntzl = ntz0 + lidf;         // top of 'lid'
 ntz  = ntzl + lidc;  // z-size of box (incl: lid & overhang) 
 echo("ntx, nty, ntz0, ntzl, ntz =", [ntx, nty, ntz0, ntzl, ntz], "tilezb =", tilezb, "boxz =", boxz );
+nnz0 = ntz0 - 1.0 - f1;   // z-size of nested box
 
 // PlayerBox: cardSection
-psz0 = ntz0 - 1.0 - f1;   // z-size of nested box
 csh = w0 + t2 + 4 * t0;  // t0 fudge around card (62)
 csw = h0 + t2 + 4 * t0;  // cardSection (94)
-csz = (boxz - psz0 -f1)/2;  // (pdz + cbz + lidz)/2 >> t0 + (npc+2) * t01;
-csz0 = t0 + (npc) * t01; // cards stack to 13.8--14.2
-if (csz < csz0 || true ) echo("csz < csz0: csz =", csz, "csz0 =", csz0);
-
 
 // Note: left & bottom end-cap are embedded in tray wall
 cardTrayw = w0 + 6;  // 2 endcaps + 3 gaps; balance with h0 sleeve size
@@ -102,24 +98,30 @@ module card(n = 1, w = w0, h = h0, cz = t01, c = "lightblue") {
 }
 
 // Player Colors
-pcolors = ["purple", "grey","red", "orange"];
+pcolors = [undef, "purple", "grey","red", "orange"];
 
 // return external dimension of partsBox;
 // caller will adjust for box vs lid
+// dx, dy, dz: size of box
+// dxy: offset gap for astack (for display & assembly)
+// tz: lid top thickness
+// lz: lidz z-extent; overlap or skirt = lz-tz
 function psxyz() = (
   // dxy: reduction on each x & y side (so 2*dxy total reduction) for clearance
   // tz: thickness of lid (the top plate)
   // lz: z-extent of lid (full height of lid)
-  let( dxy = .5, tz = 1, lz = 10) // offset gap in astack
-  [
-  sample ? 20 : (boxy / 2) - 2 * dxy, // t0 for clearance
-  sample ? 20 : (boxy - pdh) - 2 * dxy,
-  (boxz / 2) - f1,      // external height of box with lid
-  dxy,                  // gap when stacking in x,y
-  tz,                   // reduce box for this lid thickness
-  lz,                   // lidz z-extent; lz-tz overlap, skirt
-  ]
+  let( 
+    dxy = .5,          // offset gap in astack
+    tz = 1,            // reduce box for this lid thickness
+    dx = sample ? 20 : (boxy / 2) - 2 * dxy,
+    dy = sample ? 20 : (boxy - pdh) - 2 * dxy, 
+    dz = (boxz / 2),   // external height of pbox with lid
+    lz = dz/2,         // lidz z-extent; lz-tz overlap, skirt
+    fin = 0            // line without a trailing comma...
+    )
+  [dx, dy, dz, dxy, tz, lz,]
 );
+echo("psxyz=", psxyz());
 
 // box for Parts & Player Cards
 // df: increase gap for printing
@@ -144,7 +146,7 @@ module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
   intersectIf(false)           // comment to make: union() {...; partsLid(0, true)}
   {
     difference() {
-      roundedBox([psx, psy, psz], rb, t2);
+      roundedBox([psx, psy, psz], [rb, 1], t2);
       partsLid(f);
     }
     partsLid(0, true);
@@ -162,20 +164,23 @@ module partsLid(dt = 0, c = false) {
   ps = psxyz();
   dxy = ps[3];
   tz = ps[4];
-  lz = ps[5] + f1;
-
+  lz = ps[5];
+  r0 = rb;
+  r2 = (dt == 0) ? undef : r0;
   psx = ps.x + 2 * p;
   psy = ps.y + 2 * p;
   psz = ps.z;
   tw = t0 + dt/2 + p;  // half of dt from each side
   trr([-p, -p, psz - lz +p, [180, 0, 0, [0, psy/2, lz/2]]])
   intersectIf(c) {     // true to see cutaway section
-    roundedBox([psx, psy, lz], rb, [tw, tw, tz]);
-    trr([0, 0, 0]) cube([psx, psy/2, lz]);
+    roundedBox([psx, psy, lz], [r0, r2 ], [tw, tw, tz]);
+    trr([0, 0, lz*.2]) cube([psx, psy/2, lz/2]);
   }
 }
 
-module partsLids(dt = 0, nx = 1, ny = 1, nz = 1, df = 0) {
+// astack of partsLid in print orientation
+// df: extra space in astack
+module partsLids(nx = 1, ny = 1, nz = 1, df = 0, transp) {
   ps = psxyz();
   dxy = ps[3];
   tz = ps[4];
@@ -187,9 +192,9 @@ module partsLids(dt = 0, nx = 1, ny = 1, nz = 1, df = 0) {
   dxyz = [psx + 2 * dxy + df, psy + 2 * dxy + df, ps.z + f1 + df];
   // inset centering clearance gap
   trr([dxy/2, dxy/2, 0])
-  astack([nx, ny, nz], dxyz, undef, dt == 0 ? pcolors : undef) 
-  color(df == 0 ? "#0048b386" : undef)
-  partsLid(dt);
+  astack([nx, ny, nz], dxyz, undef, transp ? undef : pcolors) 
+  color(transp ? "#0048b386" : undef)
+  partsLid();
 
 }
 
@@ -544,10 +549,10 @@ atrans(loc, [[boxy/2, (nty-cbh)/2, ntzl], -1, -1, -1, -1, [boxy/2, (nty-cbh)/2, 
 // 0: partsBox in place
 atrans(loc, [[0, pdh, 0]]) partsBox();
 // 2: partsBox for sample or print
-atrans(loc, [-1, -1, tr0]) if (sample) partsBox(1, 1, 1, 2); else partsBox(2, 2, 1, 2);
+atrans(loc, [-1, -1, tr0]) if (sample) partsBox(1, 1, 1, .8); else partsBox(2, 1, 1, .5);
 // 6: partsLids for print
 atrans(loc, [6, -1,  6, -1, -1, -1, [0, (sample ? .2 : 1.8) * boxy, psxyz().z, [180, 0, 0]]]) 
-  if (!sample) partsLids(0, 2, 2, 1, 2); else  partsLids(0, 1, 1, 1, 2);
+  if (!sample) trr([0, boxy, 0]) partsLids(2, 1, 1, .5); else  partsLids(1, 1, 1, .5);
 
 // outer box:
 module outerBox(tb = .2) {
