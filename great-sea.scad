@@ -13,6 +13,7 @@ f = .18;      // fudge for physical clearance
 f1 = .1;      // fudge for display
 t2 = 2*t0;    // 2 walls
 ty = 1.5 * t0;   // neutral box y-wall thickness
+tr0 = [0, 0, 0];
 
 sample = false;  // true to print mini-box
 
@@ -99,27 +100,8 @@ module card(n = 1, w = w0, h = h0, cz = t01, c = "lightblue") {
   astack(n, [0, 0, cz]) color(c) cube([w, h, cz * .9]);
 }
 
-module astackxyz(n, d, rot, colors, i0 = 0) {
-  function scolor(ii) = is_list(colors) ? colors[(ii % len(colors))] : colors;
-  dxyz = is_list(d) ? d : [ 0, 0, d ];
-  rxyz = is_list(rot) ? rot : is_undef(rot) ? [ 0, 0, 0 ] : rotOfId(rot);
-  n = is_list(n) ? n : (dxyz.x != 0) ? [ n, 0, 0 ] : (dxyz.y != 0) ? [ 0, n, 0 ] : [0, 0, n];
-  imax = i0 + prod(n) - 1;
-  echo("dxyz=", dxyz, "n=", n, "i0=", i0, "imax=", imax);
-  if (i0 <= imax)
-  for (ii = [i0 : imax]) {
-    // ix = floor(ii/1.0) % n.x;
-    ix = ii % n.x;
-    iy = (floor(ii/n.x)) % n.y;
-    iz = floor(ii/(n.y*n.x)) % n.z;
-    echo(ii, "ix, iy, iz = ", ix, iy, iz);
-    color(scolor(ii))
-    rotate(rxyz) trr(amul(dxyz, [ix, iy, iz])) children();
-  }
-}
-
 // Player Colors
-pcolors = ["red", "orange", "purple", "grey"];
+pcolors = ["purple", "grey","red", "orange"];
 
 // return external dimension of partsBox;
 // caller will adjust for box vs lid
@@ -139,6 +121,7 @@ function psxyz() = (
 );
 
 // box for Parts & Player Cards
+// df: increase gap for printing
 module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
   ps = psxyz();
   dxy = ps[3];
@@ -156,40 +139,63 @@ module partsBox(nx = 2, ny = 1, nz = 2, df = 0) {
   dxyz = [psx + 2 * dxy + df, psy + 2 * dxy + df, ps.z + f1 + df];
   // inset centering clearance gap
   trr([dxy/2, dxy/2, 0])
-  astackxyz([1,1,1], dxyz, undef, pcolors) {
+  astack([nx, ny, nz], dxyz, undef, pcolors) 
+  // intersection(0) 
+  {
+  //  partsLid();
+  {
     difference() 
     {
-    roundedBox([psx, psy, psz], 1, t0);
-    partsLid(.2);
+    roundedBox([psx, psy, psz], 1, t2);
+    partsLid(f);
     }
   }
+  }
   // fill with some cards:
-  *trr([t0, t0 + pdh - nty, 0])
-  astackxyz([nx, ny, nz], dxyz) {
+  trr([t0, t0 + pdh - nty, 0])
+  astack([nx, ny, nz], dxyz) {
     if (loc == 0)
       trr([(csw-h0)/2, (csh-w0)/2, t0]) card(npc, h0, w0);
   }
-   partsLid(.2);
 }
-module partsLid(df = 0) {
+
+// dt: increase thickness for cut
+module partsLid(dt = 0) {
+  ps = psxyz();
+  dxy = ps[3];
+  tz = ps[4];
+  lz = ps[5] + dt;
+
+  psx = ps.x +2*dt;
+  psy = ps.y +2*dt;
+  psz = ps.z;
+  tw = t0 + dt;
+  trr([-dt, -dt, psz - lz])
+  roundedBox([psx, psy, lz], 1, [tw, tw, -1]);
+}
+
+module partsLids(dt = 0, nx = 1, ny = 1, nz = 1, df = 0) {
   ps = psxyz();
   dxy = ps[3];
   tz = ps[4];
   lz = ps[5];
 
-  psx = ps.x;
-  psy = ps.y;
+  psx = ps.x + pp;
+  psy = ps.y + pp;
   psz = ps.z;
-  // trr([dxy/2-p, dxy/2-p, 0, [180, 0, 0, [0, psy/2, psz/2]]])
-  trr([dxy/2-p, dxy/2-p, -p ])
-  // color("#b3000086")
-  roundedBox([psx+pp, psy+pp, lz], 1, [t0, t0, tz]);
+  dxyz = [psx + 2 * dxy + df, psy + 2 * dxy + df, ps.z + f1 + df];
+  // inset centering clearance gap
+  trr([dxy/2, dxy/2, 0])
+  astack([nx, ny, nz], dxyz, undef, dt == 0 ? pcolors : undef) 
+  color(df == 0 ? "#0048b386" : undef)
+  partsLid(dt);
+
 }
 
 module combatBoard() {
   cbws = 68.0;     // central "tab" height (wide part < cbh = 100)
   cbhi = 87.8;     // width of narrow part (less than cbw = 140)
-  c = "#ffec5ec1";// '#7fccf610'
+  c = "#ae9a7c53";// '#7fccf610'
   trr([0, cbh/2, cbz/2]) 
   {
     color(c) 
@@ -206,12 +212,12 @@ module combatBoard() {
 // ambient: 
 // - dw: wedge size
 // - bz0: base thickness
-module taperBox(w = 30, h = 24, z = tilez9, rz = 0) {
-  z = def(z, tilez9);
+module taperBox(w = 30, h = 24, z = tilezb, rz = 0) {
+  z = def(z, tilezb);
   // linearExtrude(taper) roundedRect(), cut finger slots on side and base
   dww = w + 2 * dw;  // full width
   dwh = h + 2 * dw;  // full height
-  shz = z + bz0;
+  // shz = z + bz0;
   cr = max(w/4, 7);   // cylinder radius
   dy = dwh/2-dw/2;
   wh = (w + h)/2;
@@ -226,9 +232,9 @@ module taperBox(w = 30, h = 24, z = tilez9, rz = 0) {
   // extrude & rotate while centered; then offset from [0, 0]
   trr([dww/2, dwh/2, 0, [0, 0, rz]])
   difference() {
-    linear_extrude(height = shz, scale = (wh + 2 * t0) / (wh + 2 * dw))
+    linear_extrude(height = z, scale = (wh + 2 * t0) / (wh + 2 * dw))
     trr([-dww/2, -dwh/2, 0]) roundedRect([dww, dwh], 1);
-    trr([-w/2,   -h/2, bz0]) cube([w, h, shz] ); // tile
+    trr([-w/2,   -h/2, bz0]) cube([w, h, z] ); // tile
     cut(cr, -1);      // base slot & finger cut
     cut(cr, +1);      // base slot & finger cut
   }
@@ -331,7 +337,7 @@ module woodTray(n = 40) {
     roundedBox([psx, psy, psz], 1);
   if (n > 0) {
     fw = .3;
-    astackxyz([13, 3, 1], [wood.x * 1.3, wood.y + fw, wood.z + fw])
+    astack([13, 3, 1], [wood.x * 1.3, wood.y + fw, wood.z + fw])
     trr([ntx -psx-t0-f1, nty - ty - f1 - psy, t2])
     color("#7a4402f5")
     cube([wood.x, wood.y, wood.z]);
@@ -391,12 +397,12 @@ module neutralLid(lz = lidz) {
       // lidGrid(lx, ly, [6, 11, 7]);
     }
     // stiffener that holds combatBoard
-    tt = 3; tz = 3;
+    tf = t0; tt = 3 + tf; tz = cbz;
     trr([0-p, ty/2+f , ntz0 + f])
     trr([lx/2, ly/2, lz + tz/2])
     difference() {
       cube([cbw+2*tt, cbh+2*tt, tz], true);
-      cube([cbw+3*f, cbh+ 3*f, tz+p], true);
+      cube([cbw + tf, cbh + tf, tz+p], true);
     }
     // box([cbw, cbh, lidz], [1, 1, 1], [2, 2, -2], true);
   }
@@ -408,7 +414,7 @@ module neutralLid(lz = lidz) {
     trr([ntx-3*t0-p, -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
   }
 }
-// neutralLid();
+//  neutralLid();
 
 module miscBox(fill = false) {
   // templeCards & forts
@@ -444,7 +450,7 @@ module miscBox(fill = false) {
       color("orange") cube([workerd, wdy, wdz]);
     ccc = 8; cc1 = ccc * 1.2;
     fy3 = fy1 + 10 * combatt + t0;
-    astackxyz([2, 3, 2], [cc1, cc1, cc1]) trr([mx0 + 3*t0, fy3, t0]) cube([ccc, ccc, ccc]);
+    astack([2, 3, 2], [cc1, cc1, cc1]) trr([mx0 + 3*t0, fy3, t0]) cube([ccc, ccc, ccc]);
   }
 }
 
@@ -528,18 +534,20 @@ module playerBoards() {
 // 1: show with lid
 // 3: just neutral tray:
 // 4: neutralBox for print, with coins & wood (print)
-atrans(loc, [[0, 0, 0], 0, -1, 0, [0,0,0]]) neutralTray(loc != 4);
-// atrans(loc, [[0, 0, 0], -1, -1, 0]) neutralLid();
+atrans(loc, [tr0, 0, -1, 0, [0,0,0]]) neutralTray(loc != 4);
+atrans(loc, [tr0, -1, -1, -1]) neutralLid();
 
 // combat boards:
 atrans(loc, [[boxy/2, (nty-cbh)/2, ntzl], -1, -1, -1, -1, [boxy/2, (nty-cbh)/2, ntzl]]) combatBoard();
 
 // playerBoards:
-atrans(loc, [[0, 0, 0]]) trr([ pdo, 0, boxz-pdz]) playerBoards();
+*atrans(loc, [tr0]) trr([ pdo, 0, boxz-pdz]) playerBoards();
 
 // 2: partsBox
 atrans(loc, [[0, pdh, 0]]) partsBox();
-atrans(loc, [-1, -1, [0, 0, 0]]) partsBox(2, 2, 1);
+atrans(loc, [-1, -1, tr0]) partsBox(2, 2, 1, 2);
+// 6: partsLids for print
+atrans(loc, [6, -1, -1, -1, -1, -1, [0, 1.8* boxy, psxyz().z, [180, 0, 0]]]) partsLids(0, 2, 2, 1, 2);
 
 
 // outer box:
@@ -547,7 +555,7 @@ module outerBox(tb = .2) {
    trr([-tb-p, -tb-p, -tb-p]) color("#5756564a")
    box([boxy + 2*tb, boxy + 2*tb, boxz + tb], tb);
 }
-atrans(loc, [[0, 0, 0]]) outerBox(.02);
+atrans(loc, [tr0]) outerBox(.02);
 
 // 5: print 8 fort & 2 ship
 atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
@@ -569,4 +577,6 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 3: neutralTray
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
-loc = 2; 
+loc = 3; 
+
+// trr([-85, 0, 0]) fortBox(0, 1, 0);
