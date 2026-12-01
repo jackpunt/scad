@@ -12,6 +12,7 @@ t0 = 1;
 f = .18;      // fudge for physical clearance
 f1 = .1;      // fudge for display
 t2 = 2*t0;    // 2 walls
+t3 = 2*t0;
 ty = 1.5 * t0;   // neutral box y-wall thickness
 tr0 = [0, 0, 0];
 rb = 2;          // roundedBox corner radius
@@ -75,8 +76,10 @@ csh = w0 + t2 + 4 * t0;  // t0 fudge around card (62)
 csw = h0 + t2 + 4 * t0;  // cardSection (94)
 
 // Note: left & bottom end-cap are embedded in tray wall
-cardTrayw = w0 + 6;  // 2 endcaps + 3 gaps; balance with h0 sleeve size
-cardTrayh = h0 +ty + 4; // abuts bottom edge: cbh + 2*ty + 4
+ctpw = 4;
+ctph = 4;
+cardTrayw = w0 + ctpw;  // 2 endcaps + 3 gaps; balance with h0 sleeve size
+cardTrayh = h0 + ctph;  // 
 
 combatt = 5;    // thickness of combat status disks
 combatd = 18;   // diameter of combat status disks (10 of them)
@@ -203,7 +206,7 @@ module combatBoard() {
   cbws = 68.0;     // central "tab" height (wide part < cbh = 100)
   cbhi = 87.8;     // width of narrow part (less than cbw = 140)
   c = "#a1630640";// '#7fccf610'
-  trr([0, cbh/2, cbz/2]) 
+  *trr([0, cbh/2, cbz/2]) 
   {
     color(c) 
     roundedCube([cbw, cbhi, cbz], 3, true, true);
@@ -303,50 +306,74 @@ module fortBox(lf = 3, sf = 1, df = 0) {
 
 module cardTray(fill = loc == 0 || loc == 3) {
   // div is ty @ cardtrayw
-  cx = cardTrayw; cy = cardTrayh; cz = ntz0;
   if (fill)
-    trr([t0 + 3* t0, ty + 2*t0, t0]) card(nTempleCards, w0, h0);
-  color("#5505f585")
-  trr([0+p, 0-p, 0-p]) 
-  // slotifyX2( [cz, 42, 5 * t0, 1], [cx, cy/2, 0], undef, 4, false )
-  div([cz, cy, cx], 0, 0, ty);
-  div([cz, cy, t0], 0, 0, .4);
-  divXZ([cz, cx + ty, cy], 0);
+    trr([t0 + ctpw/2, ty + ctph/2, t0]) card(nTempleCards, w0, h0);
 }
 
+function ntxy() = let(
+  mx0 = ty + w0 + ctpw,                      // right of cards (purple)
+  mx1 = ntx - (shipdx3 + fortdx + 3.5 * t0), // left of large fort: wall, div & 1.5 clearance
+  mx2 = ntx - (shipdx3 + sfxyw  + 3.5 * t0), // left of small fort: near center of board
+  my0 = nty - 32, //ty + h0 + ctph, //         // top of cards
+  my1 = ty + f1 + shipdy3 + t0,              // top of blue
+  mx3 = mx2 - 0,  //mx2 + sfxy + 2 * dw,     // left of blue
+  fin = 0
+  )
+[ mx0, mx1, mx2, my0, my1, mx3, ];
+
+
 coind = 23.2;
-coinz = 1.8;  // stack of 30 <= 54mm
+coinz = 2;  // stack of 40 <= 80mm
+ncoin = 40;
 
 module coin () { cylinder(h = coinz, r = coind/2); }
 
 module coinTray(fill = loc == 0 || loc == 3) {
-  psx = (boxy - t2 -f1) / 2 - f1;
-  psy = nty - cardTrayh -3;
+  nt = ntxy();
+  mx0 = nt[0]; // purple 
+  mx1 = nt[1]; // left of large fort (wall, div & 1.5 clearance)
+  mx2 = nt[2]; // left of small fort (near center of box)
+  my0 = nt[3]; // top of cards
+  my1 = nt[4]; // top of blue
+  mx3 = nt[5]; // left of blue (zag)
+
+  psx = min(mx2, mx3) - t2; 
+  psy = nty - ty - my0 -t0;
   psz = psz0;
-  vol([psx-3, psy, psz], "Coins: ");
-  trr([t0 + f1, cardTrayh + t0 + f1 , t0]) {
-    roundedBox([psx-3, nty - cardTrayh -3, psz], rb);
+  dx = (psx-t2)/4;
+  vol([psx, psy, psz], "Coins: ");
+  trr([ty + f1, my0 + t0 + f1 , t0]) {
+    roundedBox([psx, psy, psz], rb);
     // show the coins:
     if (fill) {
-    astack(10, [0, 0, coinz])
-    astack(4, [coind, 0, 0])
-    trr([f1 + t0+coind/2, f1 + t2+coind/2, t0]) color("silver") cylinder(h = coinz, d = coind);
+    astack(ncoin/4, [0, 0, coinz])
+    astack(4, [dx, 0, 0])
+    trr([t0 + dx/2, psy/2, t0]) color("silver") cylinder(h = coinz, d = coind);
     }
   }
 }
 module woodTray(n = 40) {
   // wood: 6.6 x 14.6 x 7.4
-  wood = [6.6, 7.4, 14.6, n, .001];
-  psx = (boxy) / 2;
-  psy = 23;
+  wood = [14.6, 6.6, 7.4, n, .001];
+  coinx = (boxy - t0 -f1) / 2 - f1;
+  nt = ntxy();
+  mx0 = nt[0]; // purple 
+  mx1 = nt[1]; // left of large fort (wall, div & 1.5 clearance)
+  mx2 = nt[2]; // left of small fort (near center of box)
+  my0 = nt[3]; // top of cards
+  my1 = nt[4]; // top of blue
+  mx3 = nt[5]; // left of blue (zag)
+  
+  psx = boxy - min(mx2, mx3) -t0 -f1;
+  psy = nty - my1 -ty -t0 -2*f1;
   psz = psz0;
   trr([ntx -psx-t0-f1, nty - ty - f1 - psy, t0])
-    color("#d6bd00f5")
+    // color("#d6bd00f5")
     roundedBox([psx, psy, psz], rb);
   if (n > 0) {
-    fw = .3;
-    astack([13, 3, 1], [wood.x * 1.3, wood.y + fw, wood.z + fw])
-    trr([ntx -psx-t0-f1, nty - ty - f1 - psy, t2])
+    fw = .1;
+    astack([7, 3, 2], [wood.x + 1.05, wood.y + fw, wood.z + fw])
+    trr([mx3 + t0 + f1, my1 + t2 + f1, t2])
     color("#7a4402f5")
     cube([wood.x, wood.y, wood.z]);
 
@@ -418,29 +445,52 @@ module neutralLid(lz = lidz) {
     trr([0-p, ty/2, ntz0])
     cube([lx, ly, lz]);
     bz = (lidz+lidc+fm+pp);  // end-cap when cutting
-    trr([0-p,       -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
-    trr([ntx-3*t0-p, -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
+    trr([0-p,       -p, ntz0+p]) cube([t3+pp, nty+pp, bz]);
+    trr([ntx-t3-p, -p, ntz0+p]) cube([t3+pp, nty+pp, bz]);
   }
 }
-//  neutralLid();
 
+// z: height of div wall, 
+module roundedPath(dxy, z, r = t0/2) {
+  n = len(dxy) - 2;
+  linear_extrude(height = z) 
+  for (i = [0: n]) let (e0 = dxy[i], e1 = dxy[i+1]) {
+    hull() {
+      translate(e1) circle(r);
+      translate(e0) circle(r);
+    }
+  }
+}
+
+//  neutralLid();
 module miscBox(fill = false) {
   // templeCards & forts
-  divw = 27; // wide for workerd, combatd, templed
-  mx0 = cardTrayw + ty;  // purple 
-  mx1 = ntx - (shipdx3 + fortdx + 3.5 * t0); // wall, div & 1.5 clearance
-  mx2 = ntx - (shipdx3 + sfxyw + 3.5*t0); // near center of board
-  my1 = ty + f1 + shipdy3 + t0; // cbh + 2*ty + 4;
-  fdx = (mx0+ mx1) / 2; // stack discs centered between mx0 & mx1
+  nt = ntxy();
+  mx0 = nt[0]; // right of cards: purple 
+  mx1 = nt[1]; // wall, div & 1.5 clearance
+  mx2 = nt[2]; // near center of board
+  my0 = nt[3]; // top of cards
+  my1 = nt[4]; // top of blue
+  mx3 = nt[5]; // left of blue
+  fdx = (mx0 + mx1) / 2; // stack discs centered between mx0 & mx1
   fdy = ty + f;
   // zig to left, above 3 forts:
   zigy = ty + f1 + fortdy3 +t0;
   zigx = mx2 - mx1;
+  color("#5505f585")
+  div([ntz0, my0, t0 + cardTrayw], 0, 0, ty); // purple 
+  slotifyY2([ntz0, 25, t3+pp, 6], [(mx0 + t0)/2, my0, 10] , undef, 2)
+  divXZ([ntz0, max(mx3, mx2)+t0, my0], 0);    // top of cards
+
                     div([ntz0,     zigy, mx1], 0); // vertical long
-  trr([0, zigy, 0]) div([ntz0, my1-zigy, mx2], 0); // vertical short
+  trr([0, zigy, 0]) div([ntz0, my0-zigy, mx2], 0); // vertical short
+  trr([0, my0, 0]) div([ntz0, my1-my0, mx3], 0); // vertical short
   trr([mx1, 0, 0]) divXZ([ntz0, zigx, zigy], 0);   // horizontal zig
-  trr([mx2, 0, 0]) divXZ([ntz0, ntx-mx2, my1], 0); // top of blue
+  slotifyY2([ntz0, 25, t3+pp, 6], [mx3 + (ntx-mx3 + t0)/2, my1+pp, 10] , undef, 2)
+  trr([mx3, 0, 0]) divXZ([ntz0, ntx-mx3, my1], 0); // top of blue
   echo("miscBox: ntx - mx2 - 2*t0", ntx - mx1 - 2*t0, "[mx0 mx1, mx2] =", [mx0, mx1, mx2]);
+
+
   if (fill) {
     fy0 = fdy + f1;
     trr([fdx, fy0, t0]) temples();
@@ -449,12 +499,14 @@ module miscBox(fill = false) {
     wdy = 10.2; 
     wdz = 9.6;
     fy2 = fy1 + 12 * combatt + f1;
-    astack(2, [0, wdy + f1, 0])
-      trr([mx2 - workerd - t2, fy2, t0])
+    astack(3, [0, wdy + 3*f1, 0])
+      trr([mx0 + t3, zigy - t2, t0])
       color("orange") cube([workerd, wdy, wdz]);
     ccc = 8; cc1 = ccc * 1.2;
     fy3 = fy1 + 10 * combatt + t0;
-    astack([2, 3, 2], [cc1, cc1, cc1]) trr([mx0 + 3*t0, fy3, t0]) cube([ccc, ccc, ccc]);
+    astack([2, 3, 2], [cc1, cc1, cc1]) 
+      trr([mx2 - 2*cc1, my0 - 3 * cc1, t0]) 
+      color("orange") cube([ccc, ccc, ccc]);
   }
 }
 
@@ -479,8 +531,8 @@ module sampleLid(lz = lidz) {
     trr([0-p, ty/2, ntz0])
     cube([lx, ly, lz]);
     bz = (lidz+lidc+fm+pp);  // end-cap when cutting
-    trr([0-p,       -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
-    trr([ntx-3*t0-p, -p, ntz0+p]) cube([3*t0+pp, nty+pp, bz]);
+    trr([0-p,       -p, ntz0+p]) cube([t3+pp, nty+pp, bz]);
+    trr([ntx-t3-p, -p, ntz0+p]) cube([t3+pp, nty+pp, bz]);
   }
 }
 
@@ -539,7 +591,7 @@ module playerBoards() {
 // 3: just neutral tray:
 // 4: neutralBox for print, with coins & wood (print)
 atrans(loc, [[0, 0, pdz], 0, -1, 0, [0,0,0]]) neutralTray(loc != 4);
-atrans(loc, [[0, 0, pdz], -1, -1, -1]) neutralLid();
+*atrans(loc, [[0, 0, pdz], -1, -1, -1]) neutralLid();
 
 // combat boards:
 atrans(loc, [[boxy/2, (nty-cbh)/2, pdz + ntzl], -1, -1, -1, -1, 0]) combatBoard();
@@ -560,7 +612,7 @@ module outerBox(tb = .2) {
    trr([-tb-p, -tb-p, -tb-p]) color("#755586b7")
    box([boxy + 2*tb, boxy + 2*tb, boxz + tb], tb);
 }
-atrans(loc, [tr0]) outerBox(.02);
+*atrans(loc, [tr0]) outerBox(.02);
 
 // 5: print 8 fort & 2 ship
 atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
@@ -583,5 +635,6 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
 loc = 0; 
+// coinTray(true);
 
 // trr([-85, 0, 0]) fortBox(0, 1, 0);
