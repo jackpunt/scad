@@ -202,7 +202,7 @@ module partsLids(nx = 1, ny = 1, nz = 1, df = 0, transp) {
 module combatBoard() {
   cbws = 68.0;     // central "tab" height (wide part < cbh = 100)
   cbhi = 87.8;     // width of narrow part (less than cbw = 140)
-  c = "#a1630690";// '#7fccf610'
+  c = "#a1630640";// '#7fccf610'
   trr([0, cbh/2, cbz/2]) 
   {
     color(c) 
