@@ -342,12 +342,13 @@ module coinTray(fill = loc == 0 || loc == 3) {
   psz = psz0;
 
   vol([psx, psy, psz], "Coins: ");
-  trr([ty + f1, (my0+.5) + f1 , t0]) {
+  ctx = (loc == 4) ? 0 : ty + f1;
+  trr([ctx, (my0+.5) + f1 , t0]) {
     roundedBox([psx, psy, psz], rb);
     // show the coins:
     if (fill) {
       dx = (psx-t2)/4;
-      astack(ncoin/4, [0, 0, coinz])
+      astack(ncoin/4-1, [0, 0, coinz])
       astack(4, [dx, 0, 0])
       trr([t0 + dx/2, psy/2, t0]) coin();
     }
@@ -427,7 +428,7 @@ module neutralLid(lz = lidz) {
   lx = ntx - 2*f;
   ly = nty - ty;
   if (fm <= .01) color("#3e9eff78")  {
-    trr([0-p, ty/2+f , ntz0 + f])
+    trr([0-p, ty/2+f , ntz0 + f -pp])
     difference() {
       cube([lx, ly-2*f, lz]);
       // lidGrid(lx, ly, [6, 11, 7]);
@@ -438,7 +439,7 @@ module neutralLid(lz = lidz) {
     trr([lx/2, ly/2, lz + tz/2])
     difference() {
       cube([cbw+2*tt, cbh+2*tt, tz], true);
-      cube([cbw + tf, cbh + tf, tz+p], true);
+      cube([cbw + tf, cbh + tf, tz+pp], true);
     }
     // box([cbw, cbh, lidz], [1, 1, 1], [2, 2, -2], true);
   }
@@ -498,10 +499,7 @@ module miscBox(fill = false) {
   roundedPath(pathv, ntz0);  
 
   if (fill) {
-    astack(4, [0, - (coind + .5), 0])
-    trr([fdx , my0 - .5 - coind/2 - f1, t0]) coin();    
-    coin();
-    f0 = t0 + tilez;
+    f0 = t0;
     fy0 = fdy + f1;
     trr([fdx, fy0, t0]) temples();       // temples
     fy1 = fy0 + nTemple * tilez;
@@ -571,8 +569,8 @@ module neutralTray(fill = loc == 0 || loc == 3) {
     roundedBox([ntx, nty, ntz], rb, [t0, ty, t0]);
     neutralLid(lidf);
     // cut holes below cardTray:
-    astack(2, [0, (h0+6)/3, 0])
-    trr([(w0+6)/2, (h0+6)/3, 0]) cylinder(h = 3, d = 20, center = true);
+    astack(2, [0, (h0+6)*.4, 0])
+    trr([t0 + (w0 + ctpw)/2, (h0+6)/3, 0]) cylinder(h = 3, d = 20, center = true);
   }
   if (fill) {
     shipcc = [shipx0 + shipdx3/2, shipy0 + shipdy3/2, 0]; // horiz
@@ -612,9 +610,9 @@ atrans(loc, [tr0])  playerBoards();
 // 0: partsBox in place
 atrans(loc, [[0, pdh, 0]]) partsBox();
 // 2: partsBox for sample or print
-atrans(loc, [-1, -1, tr0]) if (sample) partsBox(1, 1, 1, .8); else partsBox(2, 1, 1, .5);
+atrans(loc, [-1, -1, tr0]) if (sample) partsBox(1, 1, 1, .8); else partsBox(2, 2, 1, .5);
 // 6: partsLids for print
-atrans(loc, [6, -1,  6, -1, -1, -1, [0, (sample ? .2 : 2.8) * boxy, psxyz().z, [180, 0, 0]]]) 
+atrans(loc, [6, -1,  -1, -1, -1, -1, [0, (sample ? .2 : 2.8) * boxy, psxyz().z, [180, 0, 0]]]) 
   if (!sample) trr([0, boxy, 0]) partsLids(2, 2, 1, .5); else  partsLids(1, 1, 1, .5);
 
 // outer box:
@@ -624,10 +622,15 @@ module outerBox(tb = .2) {
 }
 *atrans(loc, [tr0]) outerBox(.02);
 
-// 5: print 8 fort & 2 ship
+// 5: print 3.5 fort & 9 ship
 atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
-  trr([0, -25, 0]) fortBox(8, 0, .4);
-  trr([-shipx0, 0, 0]) shipBox(2, 1, .4);
+  trr([0, 0, 0]) fortBox(3, 0, .5);
+  trr([0, fortdy3, 0]) fortBox(0, 1, 1.5);
+  trr([-shipx0, 0, 0]) shipBox(3, 3, .5);
+}
+
+atrans(loc, [-1, -1, -1, -1, -1, -1, -1, [0,0,-ntz0]]) {
+  neutralLid();
 }
 
 // a meeple
@@ -644,7 +647,6 @@ atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
 // 3: neutralTray
 // 4: test print fort/ship boxes
 // 5: print 8 ship/fort boxes
-loc = 0; 
-// coinTray(true);
-
-// trr([-85, 0, 0]) fortBox(0, 1, 0);
+// 6: print 4 partsLids
+// 7: partsLid to print
+loc = 7; 
