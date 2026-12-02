@@ -312,43 +312,44 @@ module cardTray(fill = loc == 0 || loc == 3) {
 
 function ntxy() = let(
   mx0 = ty + w0 + ctpw,                      // right of cards (purple)
-  mx1 = ntx - (shipdx3 + fortdx + 3.5 * t0), // left of large fort: wall, div & 1.5 clearance
-  mx2 = ntx - (shipdx3 + sfxyw  + 3.5 * t0), // left of small fort: near center of board
+  mx1 = ntx - (shipdx3 + fortdx + 3.0 * t0), // left of large fort: wall, div & 1.5 clearance
+  mx2 = ntx - (shipdx3 + sfxyw  + 3.0 * t0), // left of small fort: near center of board
+  mx3 = mx2 - 0,  //mx2 + sfxy + 2 * dw,     // left of blue
   my0 = nty - 32, //ty + h0 + ctph, //         // top of cards
   my1 = ty + f1 + shipdy3 + t0,              // top of blue
-  mx3 = mx2 - 0,  //mx2 + sfxy + 2 * dw,     // left of blue
   fin = 0
   )
-[ mx0, mx1, mx2, my0, my1, mx3, ];
+[ mx0, mx1, mx2, mx3, my0, my1, ];
 
 
 coind = 23.2;
 coinz = 2;  // stack of 40 <= 80mm
 ncoin = 40;
 
-module coin () { cylinder(h = coinz, r = coind/2); }
+module coin () { color("silver") cylinder(h = coinz-f1, r = coind/2); }
 
 module coinTray(fill = loc == 0 || loc == 3) {
   nt = ntxy();
   mx0 = nt[0]; // purple 
   mx1 = nt[1]; // left of large fort (wall, div & 1.5 clearance)
   mx2 = nt[2]; // left of small fort (near center of box)
-  my0 = nt[3]; // top of cards
-  my1 = nt[4]; // top of blue
-  mx3 = nt[5]; // left of blue (zag)
+  mx3 = nt[3]; // left of blue (zag)
+  my0 = nt[4]; // top of cards
+  my1 = nt[5]; // top of blue
 
-  psx = min(mx2, mx3) - t2; 
-  psy = nty - ty - my0 -t0;
+  psx = min(mx2, mx3) - .5 - t2 - f1; 
+  psy = (nty - ty) - (my0 + .5) -2 * f1;
   psz = psz0;
-  dx = (psx-t2)/4;
+
   vol([psx, psy, psz], "Coins: ");
-  trr([ty + f1, my0 + t0 + f1 , t0]) {
+  trr([ty + f1, (my0+.5) + f1 , t0]) {
     roundedBox([psx, psy, psz], rb);
     // show the coins:
     if (fill) {
-    astack(ncoin/4, [0, 0, coinz])
-    astack(4, [dx, 0, 0])
-    trr([t0 + dx/2, psy/2, t0]) color("silver") cylinder(h = coinz, d = coind);
+      dx = (psx-t2)/4;
+      astack(ncoin/4, [0, 0, coinz])
+      astack(4, [dx, 0, 0])
+      trr([t0 + dx/2, psy/2, t0]) coin();
     }
   }
 }
@@ -360,19 +361,19 @@ module woodTray(n = 40) {
   mx0 = nt[0]; // purple 
   mx1 = nt[1]; // left of large fort (wall, div & 1.5 clearance)
   mx2 = nt[2]; // left of small fort (near center of box)
-  my0 = nt[3]; // top of cards
-  my1 = nt[4]; // top of blue
-  mx3 = nt[5]; // left of blue (zag)
+  mx3 = nt[3]; // left of blue (zag)
+  my0 = nt[4]; // top of cards
+  my1 = nt[5]; // top of blue
   
-  psx = boxy - min(mx2, mx3) -t0 -f1;
-  psy = nty - my1 -ty -t0 -2*f1;
+  psx = boxy - min(mx2, mx3) + .5 -t0 -f1;
+  psy = nty - (my1-.5) -ty -t0 -2*f1;
   psz = psz0;
   trr([ntx -psx-t0-f1, nty - ty - f1 - psy, t0])
     // color("#d6bd00f5")
     roundedBox([psx, psy, psz], rb);
   if (n > 0) {
     fw = .1;
-    astack([7, 3, 2], [wood.x + 1.05, wood.y + fw, wood.z + fw])
+    astack([7, 3, 2], [wood.x + .9, wood.y + fw, wood.z + fw])
     trr([mx3 + t0 + f1, my1 + t2 + f1, t2])
     color("#7a4402f5")
     cube([wood.x, wood.y, wood.z]);
@@ -469,44 +470,53 @@ module miscBox(fill = false) {
   mx0 = nt[0]; // right of cards: purple 
   mx1 = nt[1]; // wall, div & 1.5 clearance
   mx2 = nt[2]; // near center of board
-  my0 = nt[3]; // top of cards
-  my1 = nt[4]; // top of blue
-  mx3 = nt[5]; // left of blue
+  mx3 = nt[3]; // left of blue (zag)
+  my0 = nt[4]; // top of cards
+  my1 = nt[5]; // top of blue
   fdx = (mx0 + mx1) / 2; // stack discs centered between mx0 & mx1
   fdy = ty + f;
   // zig to left, above 3 forts:
   zigy = ty + f1 + fortdy3 +t0;
   zigx = mx2 - mx1;
+  pathh = [[t0, my0], [mx2, my0], [mx2, my1], [ntx - .5, my1]];
+  pathv = [[mx1, t0], [mx1, zigy], [mx2, zigy], [mx2, my0]];;
+
   color("#5505f585")
   div([ntz0, my0, t0 + cardTrayw], 0, 0, ty); // purple 
   slotifyY2([ntz0, 25, t3+pp, 6], [(mx0 + t0)/2, my0, 10] , undef, 2)
-  divXZ([ntz0, max(mx3, mx2)+t0, my0], 0);    // top of cards
+  // divXZ([ntz0, max(mx3, mx2)+t0, my0], 0);    // top of cards
 
-                    div([ntz0,     zigy, mx1], 0); // vertical long
-  trr([0, zigy, 0]) div([ntz0, my0-zigy, mx2], 0); // vertical short
-  trr([0, my0, 0]) div([ntz0, my1-my0, mx3], 0); // vertical short
-  trr([mx1, 0, 0]) divXZ([ntz0, zigx, zigy], 0);   // horizontal zig
+                    // div([ntz0,     zigy, mx1], 0); // vertical long
+  // trr([0, zigy, 0]) div([ntz0, my0-zigy, mx2], 0); // vertical short
+  // trr([0, my0, 0]) div([ntz0, my1-my0, mx3], 0); // vertical short
+  // trr([mx1, 0, 0]) divXZ([ntz0, zigx, zigy], 0);   // horizontal zig
   slotifyY2([ntz0, 25, t3+pp, 6], [mx3 + (ntx-mx3 + t0)/2, my1+pp, 10] , undef, 2)
-  trr([mx3, 0, 0]) divXZ([ntz0, ntx-mx3, my1], 0); // top of blue
-  echo("miscBox: ntx - mx2 - 2*t0", ntx - mx1 - 2*t0, "[mx0 mx1, mx2] =", [mx0, mx1, mx2]);
+  // trr([mx3, 0, 0]) divXZ([ntz0, ntx-mx3, my1], 0); // top of blue
+  // echo("miscBox: ntx - mx2 - 2*t0", ntx - mx1 - 2*t0, "[mx0 mx1, mx2] =", [mx0, mx1, mx2]);
 
+  roundedPath(pathh, ntz0);
+  roundedPath(pathv, ntz0);  
 
   if (fill) {
+    astack(4, [0, - (coind + .5), 0])
+    trr([fdx , my0 - .5 - coind/2 - f1, t0]) coin();    
+    coin();
+    f0 = t0 + tilez;
     fy0 = fdy + f1;
-    trr([fdx, fy0, t0]) temples();
+    trr([fdx, fy0, t0]) temples();       // temples
     fy1 = fy0 + nTemple * tilez;
-    trr([fdx, fy1, t0]) statDisks();
+    trr([fdx, fy1, f0]) statDisks();     // stat discs
     wdy = 10.2; 
     wdz = 9.6;
     fy2 = fy1 + 12 * combatt + f1;
     astack(3, [0, wdy + 3*f1, 0])
-      trr([mx0 + t3, zigy - t2, t0])
-      color("orange") cube([workerd, wdy, wdz]);
+      trr([mx0 + t3, zigy - t2, f0])
+      color("orange") cube([workerd, wdy, wdz]); // workers
     ccc = 8; cc1 = ccc * 1.2;
     fy3 = fy1 + 10 * combatt + t0;
     astack([2, 3, 2], [cc1, cc1, cc1]) 
-      trr([mx2 - 2*cc1, my0 - 3 * cc1, t0]) 
-      color("orange") cube([ccc, ccc, ccc]);
+      trr([mx2 - 2*cc1, my0 - 3 * cc1, f0]) 
+      color("orange") cube([ccc, ccc, ccc]);     // damage
   }
 }
 
