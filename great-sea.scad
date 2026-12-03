@@ -624,9 +624,9 @@ module outerBox(tb = .2) {
 
 // 5: print 3.5 fort & 9 ship
 atrans(loc, [-1, -1, -1, -1, -1, [0,0,0]]) {
-  trr([0, 0, 0]) fortBox(3, 0, .5);
-  trr([0, fortdy3, 0]) fortBox(0, 1, 1.5);
-  trr([-shipx0, 0, 0]) shipBox(3, 3, .5);
+  trr([0, 0, 0]) fortBox(3, 0, .9);
+  trr([0, fortdy3, 0]) fortBox(0, 1, 3);
+  trr([t0, 0, 0]) shipBox(3, 3, .5);
 }
 
 atrans(loc, [-1, -1, -1, -1, -1, -1, -1, [0,0,-ntz0]]) {
@@ -646,7 +646,7 @@ atrans(loc, [-1, -1, -1, -1, -1, -1, -1, [0,0,-ntz0]]) {
 // 2: partsBox to print
 // 3: neutralTray
 // 4: test print fort/ship boxes
-// 5: print 8 ship/fort boxes
+// 5: print 9 ship & 4 fort boxes
 // 6: print 4 partsLids
-// 7: partsLid to print
-loc = 7; 
+// 7: neutralLid to print
+loc = 5; 
