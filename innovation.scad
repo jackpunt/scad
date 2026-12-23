@@ -35,17 +35,28 @@ ang = 25;      // degrees to tilt cards around y-axis
 sina = sin(ang);
 cosa = cos(ang);
 angw = t01/cosa;    // angular width of sleeved card
-echo ("ang", ang, "sina=", sina);
+echo ("ang", ang, "sina=", sina, "boxz=", boxz);
 
-module adiv(dz0 = 0, dx = 2.8) {
-  trr([dx, -boxy/2, dz, [0, -ang, 0, [-boxx/2, 0, boxz]]]) div([boxz+dz0, boxy, -boxx/2],  0);
+module slots(dz0 = 0, dx = 2) {
+  sd = 30; sr = 10;
+  hwtr = [boxz+dz0, 45, t2, 10];
+  str1 = [-boxx/2, 1*boxy/4, boxz-sd/2];
+  str3 = [-boxx/2, 3*boxy/4, boxz-sd/2];
+  slotifyX2(hwtr, str1, 1, sr, false)
+  slotifyX2(hwtr, str3, 1, sr, false)
+  children();
+}
+module adiv(dz0 = 0, dx = 2) {
+  trr([dx, -boxy/2, dz, [0, -ang, 0, [-boxx/2, 0, boxz]]]) 
+  slots(dz0, dx)
+  div([boxz+dz0, boxy, -boxx/2], 0);
 }
 dz = (cosa-1) * boxz;
 
-box([boxx, boxy, boxz], t1, undef, true);
-trr([-boxx/2, 0, 0]) divXZ([boxz+dz, boxx, 0, .1]);
+%box([boxx, boxy, boxz], t1, undef, true);
+trr([-boxx/2, 0, 0]) divXZ([boxz+dz, boxx, 0], .1);
 
-adiv(-dz-.3);
+adiv();  // (-dz-.3)
 
-astack(2, [75 * angw, 0, 0 ])
-trr([15 * angw, 0, 0]) astack(5, 12 * angw) adiv();
+astack(3, [65 * angw + t0, 0, 0 ])
+astack(5, 10 * angw + t0) adiv();
